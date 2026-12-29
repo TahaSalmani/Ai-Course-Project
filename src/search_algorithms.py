@@ -84,112 +84,108 @@ def bfs(start_node, wanted): ##BFS
 
 
 
-def ucs(start_node, wanted): ##UCS
+def ucs(start_node: str, wanted: set[str]) -> SearchResult | None:
 
     start = State(start_node, frozenset())
 
-    queue = []
-    heapq.heappush(queue, (0, start))
+    counter = 0
 
-    parent = {}
-    parent[start] = (None, None)
+    queue = [(0.0, counter, start)]
 
-    costs = {}
-    costs[start] = 0
+    parent = {start: (None, None)}
+
+    best_cost = {start: 0.0}
 
     expanded = 0
 
-    while len(queue) > 0:
+    while queue:
 
-        current_cost, current = heapq.heappop(queue)
+        cost, _, current = heapq.heappop(queue)
 
-        if current_cost > costs[current]:
+        if cost > best_cost[current]:
             continue
 
         if is_goal(current, wanted):
-
-            path = reconstruct(parent, current)
-
-            return SearchResult(path, current_cost, expanded)
+            return SearchResult(
+                reconstruct(parent, current),
+                cost,
+                expanded
+            )
 
         expanded += 1
 
-        possible_actions = actions(current, wanted)
-
-        for action in possible_actions:
+        for action in actions(current, wanted):
 
             next_state = step(current, action)
 
-            new_cost = current_cost + action[2]
+            new_cost = cost + action[2]
 
-            if new_cost < costs.get(next_state, float("inf")):
+            if new_cost < best_cost.get(next_state, float("inf")):
 
-                costs[next_state] = new_cost
+                best_cost[next_state] = new_cost
 
                 parent[next_state] = (current, action)
 
+                counter += 1
+
                 heapq.heappush(
                     queue,
-                    (new_cost, next_state)
+                    (new_cost, counter, next_state)
                 )
 
     return None
 
 
 
-
-def astar(start_node, wanted): #A*
+def astar(start_node: str, wanted: set[str]) -> SearchResult | None:
 
     start = State(start_node, frozenset())
 
-    queue = []
-    heapq.heappush(
-        queue,
-        (heuristic(start, wanted), 0, start)
-    )
+    counter = 0
 
-    parent = {}
-    parent[start] = (None, None)
+    queue = [(heuristic(start, wanted), 0.0, counter, start)]
 
-    costs = {}
-    costs[start] = 0
+    parent = {start: (None, None)}
+
+    best_g = {start: 0.0}
 
     expanded = 0
 
-    while len(queue) > 0:
+    while queue:
 
-        estimated_cost, current_cost, current = heapq.heappop(queue)
+        estimated_cost, cost, _, current = heapq.heappop(queue)
 
-        if current_cost > costs[current]:
+        if cost > best_g[current]:
             continue
 
         if is_goal(current, wanted):
-
-            path = reconstruct(parent, current)
-
-            return SearchResult(path, current_cost, expanded)
+            return SearchResult(
+                reconstruct(parent, current),
+                cost,
+                expanded
+            )
 
         expanded += 1
 
-        possible_actions = actions(current, wanted)
-
-        for action in possible_actions:
+        for action in actions(current, wanted):
 
             next_state = step(current, action)
 
-            new_cost = current_cost + action[2]
+            new_cost = cost + action[2]
 
-            if new_cost < costs.get(next_state, float("inf")):
+            if new_cost < best_g.get(next_state, float("inf")):
 
-                costs[next_state] = new_cost
+                best_g[next_state] = new_cost
 
                 parent[next_state] = (current, action)
+
+                counter += 1
 
                 estimated_cost = new_cost + heuristic(next_state, wanted)
 
                 heapq.heappush(
                     queue,
-                    (estimated_cost, new_cost, next_state)
+                    (estimated_cost, new_cost, counter, next_state)
                 )
 
     return None
