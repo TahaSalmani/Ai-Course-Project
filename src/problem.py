@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 from data.sample_city import GRAPH, PHARMACIES, SUBSTITUTES, dist
+
+
 @dataclass(frozen=True)
 class State:
     node: str
@@ -7,18 +9,27 @@ class State:
 
 
 def actions(state: State, wanted: set[str]):
-    moves = [(nxt, None, cost) for nxt, cost in GRAPH[state.node]]
 
-    for p in PHARMACIES:
-        if p.node != state.node:
-            continue
-        for drug in wanted - state.found:
-            names = [drug] + [alt for alt, _ in SUBSTITUTES.get(drug, [])]
-            if any(p.stock.get(n, 0) > 0 for n in names):
-                moves.append((state.node, drug, 0.0))
+    moves = []
+
+    for next_node, cost in GRAPH[state.node]:
+        moves.append((next_node, None, cost))
+    for pharmacy in PHARMACIES:
+        if pharmacy.node == state.node:
+            for drug in wanted:
+                if drug in state.found:
+                    continue
+                alternatives = [drug]
+
+                for alternative, _ in SUBSTITUTES.get(drug, []):
+                    alternatives.append(alternative)
+                for name in alternatives:
+
+                    if pharmacy.stock.get(name, 0) > 0:
+                        moves.append((state.node, drug, 0.0))
+                        break
 
     return moves
-
 
 def step(state: State, action):
     nxt, drug, _ = action
